@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: vitalis-postgres
+    environment:
+      POSTGRES_DB: vitalis
+      POSTGRES_USER: vitalis
+      POSTGRES_PASSWORD: vitalis
+    ports:
+      - "55432:5432"
+    volumes:
+      - vitalis-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vitalis -d vitalis"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  vitalis-pgdata:
