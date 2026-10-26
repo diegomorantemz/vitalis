@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -18,7 +19,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8081/\"")
+            buildConfigField("String", "API_BASE_URL", "\"http://192.168.18.37:8081/\"")
         }
         release {
             isMinifyEnabled = false
@@ -54,6 +55,11 @@ dependencies {
     implementation(libs.retrofit.kotlinx.converter)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
+
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.work.runtime.ktx)
 
     implementation("com.vitalis:core-model:0.0.1-SNAPSHOT")
 }
