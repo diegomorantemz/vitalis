@@ -1,6 +1,9 @@
 package com.vitalis.mobile.data.api
 
+import com.vitalis.model.ClinicalEvent
+import com.vitalis.model.CreateSessionRequest
 import com.vitalis.model.CurrentUser
+import com.vitalis.model.FinishSessionRequest
 import com.vitalis.model.LoginRequest
 import com.vitalis.model.Session
 import com.vitalis.model.SessionDetail
@@ -23,4 +26,13 @@ interface VitalisApi {
 
     @GET("api/v1/sessions/{id}")
     suspend fun sessionDetail(@Path("id") id: String): SessionDetail
+
+    @POST("api/v1/sessions")
+    suspend fun createSession(@Body request: CreateSessionRequest): Session
+
+    @POST("api/v1/sessions/{id}/finish")
+    suspend fun finishSession(@Path("id") id: String, @Body request: FinishSessionRequest): Session
+
+    @POST("api/v1/sessions/{id}/events")
+    suspend fun postEvent(@Path("id") id: String, @Body event: ClinicalEvent): ClinicalEvent
 }

@@ -11,11 +11,12 @@ class AuthRepository(
 ) {
 
     val isLoggedIn: Boolean
-        get() = tokenStore.token != null
+        get() = tokenStore.token != null && tokenStore.userId != null
 
     suspend fun login(email: String, password: String): Role {
         val response = api.login(LoginRequest(email = email, password = password))
         tokenStore.token = response.accessToken
+        tokenStore.userId = api.me().id
         return response.role
     }
 
