@@ -13,8 +13,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,65 +28,91 @@ import com.vitalis.mobile.ui.common.formatTime
 import com.vitalis.model.ClinicalEvent
 import com.vitalis.model.ClinicalEventType
 import com.vitalis.model.Measurement
-import com.vitalis.model.SessionDetail
 
 @Composable
 fun SessionDetailScreen(
     viewModel: SessionDetailViewModel,
     onBack: () -> Unit,
+    onRegisterDose: () -> Unit,
+    onRegisterAssessment: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
+    val session = state.session
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Button(onClick = onBack) { Text("Volver") }
+        OutlinedButton(onClick = onBack) { Text("Volver") }
         Spacer(Modifier.height(12.dp))
 
-        val detail = state.detail
-        val error = state.error
-        when {
-            state.loading -> CircularProgressIndicator(modifier = Modifier.padding(24.dp))
-            error != null -> Text(error, color = MaterialTheme.colorScheme.error)
-            detail != null -> SessionContent(detail)
+        if (session == null) {
+            Text("Cargando sesión...")
+            return@Column
         }
-    }
-}
 
-@Composable
-private fun SessionContent(detail: SessionDetail) {
-    val session = detail.session
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Text(formatDateTime(session.startedAt), style = MaterialTheme.typography.headlineSmall)
-            Text(
-                "Duración: ${durationBetween(session.startedAt, session.endedAt)}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        item {
-            StatsRow(detail.measurements)
-        }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text("Frecuencia cardíaca (BPM)", style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(8.dp))
-                    BpmChart(measurements = detail.measurements, events = detail.events)
-                    Spacer(Modifier.height(4.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Text(formatDateTime(session.startedAt), style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Duración: ${durationBetween(session.startedAt, session.endedAt)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (state.syncPending) {
                     Text(
-                        "Línea discontinua: administración de dosis",
-                        style = MaterialTheme.typography.labelSmall,
+                        "Pendiente de sincronizar",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium,
                     )
                 }
             }
-        }
-        item {
-            Text("Eventos", style = MaterialTheme.typography.titleSmall)
-        }
-        if (detail.events.isEmpty()) {
-            item { Text("Sin eventos registrados.") }
-        }
-        items(detail.events, key = { it.id }) { event ->
-            EventCard(event)
+
+            if (state.isActive) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onRegisterDose) { Text("Registrar dosis") }
+                        OutlinedButton(onClick = onRegisterAssessment) { Text("Evaluación") }
+                    }
+                }
+                item {
+                    OutlinedButton(onClick = viewModel::finishSession, modifier = Modifier.fillMaxWidth()) {
+                        Text("Finalizar sesión")
+                    }
+                }
+            }
+
+            item {
+                StatsRow(state.measurements)
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("Frecuencia cardíaca (BPM)", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(8.dp))
+                        if (state.measurements.size >= 2) {
+                            BpmChart(measurements = state.measurements, events = state.events)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "Línea discontinua: administración de dosis",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        } else {
+                            Text("Sin mediciones para graficar.", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        state.message?.let {
+                            Spacer(Modifier.height(4.dp))
+                            Text(it, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+
+            item {
+                Text("Eventos", style = MaterialTheme.typography.titleSmall)
+            }
+            if (state.events.isEmpty()) {
+                item { Text("Sin eventos registrados.") }
+            }
+            items(state.events, key = { it.id }) { event ->
+                EventCard(event)
+            }
         }
     }
 }
@@ -99,9 +125,9 @@ private fun StatsRow(measurements: List<Measurement>) {
     val max = bpm.maxOrNull() ?: 0.0
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        StatCard("Promedio", "%.0f".format(average))
-        StatCard("Mínimo", "%.0f".format(min))
-        StatCard("Máximo", "%.0f".format(max))
+        StatCard("Promedio", if (bpm.isEmpty()) "-" else "%.0f".format(average))
+        StatCard("Mínimo", if (bpm.isEmpty()) "-" else "%.0f".format(min))
+        StatCard("Máximo", if (bpm.isEmpty()) "-" else "%.0f".format(max))
     }
 }
 

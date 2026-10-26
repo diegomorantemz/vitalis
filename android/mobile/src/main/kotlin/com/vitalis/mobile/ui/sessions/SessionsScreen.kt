@@ -16,6 +16,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,6 +28,7 @@ import com.vitalis.mobile.ui.common.durationBetween
 import com.vitalis.mobile.ui.common.formatDateTime
 import com.vitalis.model.DataSource
 import com.vitalis.model.Session
+import com.vitalis.model.SessionStatus
 
 @Composable
 fun SessionsScreen(
@@ -43,14 +45,30 @@ fun SessionsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text("Mis sesiones", style = MaterialTheme.typography.headlineSmall)
-            Button(onClick = viewModel::refresh, enabled = !state.loading) { Text("Actualizar") }
+            OutlinedButton(onClick = viewModel::refresh, enabled = !state.loading) { Text("Actualizar") }
         }
         Spacer(Modifier.height(8.dp))
 
-        val error = state.error
+        if (state.pendingCount > 0) {
+            Text(
+                "${state.pendingCount} cambio(s) pendientes de sincronizar",
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        state.message?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = { viewModel.createSession(onOpenSession) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Nueva sesión") }
+        Spacer(Modifier.height(12.dp))
+
         when {
             state.loading && state.sessions.isEmpty() -> CircularProgressIndicator(modifier = Modifier.padding(24.dp))
-            error != null -> Text(error, color = MaterialTheme.colorScheme.error)
             state.sessions.isEmpty() -> Text("Aún no tienes sesiones registradas.")
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(state.sessions, key = { it.id }) { session ->
@@ -78,7 +96,11 @@ private fun SessionCard(session: Session, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                if (session.source == DataSource.SIMULATED) "Datos simulados" else "Medición real",
+                when {
+                    session.status == SessionStatus.ACTIVE -> "En curso"
+                    session.source == DataSource.SIMULATED -> "Datos simulados"
+                    else -> "Finalizada"
+                },
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
